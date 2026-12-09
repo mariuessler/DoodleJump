@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c9f3ff">
+  <meta name="description" content="A bright, bouncy Doodle Jump-inspired arcade game. Jump as high as you can!">
+  <title>Cloud Hopper — Sky-high jumping fun</title>
+  <style>
+    :root { color-scheme: light; --ink:#17324d; --muted:#648096; --blue:#428ff0; --pink:#ff8eb2; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px 16px; overflow-x:hidden; color:var(--ink); font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif; background:radial-gradient(ellipse at 50% 4%,#fff 0,#eafaff 32%,#d4f4ff 70%,#bee8ff 100%); }
+    .app { width:min(100%,520px); text-align:center; }
+    header { display:flex; align-items:center; justify-content:space-between; margin:0 auto 13px; max-width:420px; padding:0 4px; }
+    .brand { display:flex; align-items:center; gap:10px; text-align:left; }
+    .brand-icon { display:grid; place-items:center; width:45px; height:45px; border-radius:15px; font-size:26px; background:#fff; box-shadow:0 5px 16px #75b8d533; }
+    h1 { margin:0; font-size:clamp(20px,5vw,25px); letter-spacing:-.7px; }
+    .tagline { color:var(--muted); font-size:12px; margin-top:1px; }
+    .icon-button { border:0; border-radius:14px; background:#ffffffc9; width:43px; height:43px; color:var(--ink); font-size:20px; cursor:pointer; box-shadow:0 4px 12px #75b8d522; transition:transform .15s,background .15s; }
+    .icon-button:hover { transform:translateY(-2px); background:#fff; }
+    .stats { display:flex; justify-content:center; gap:12px; margin:0 auto 11px; max-width:420px; }
+    .stat { min-width:112px; padding:8px 16px 9px; border:1px solid #ffffffb8; border-radius:15px; background:#ffffffa8; box-shadow:0 4px 14px #75b8d51a; }
+    .stat-label { color:var(--muted); font-size:10px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; }
+    .stat-value { font-size:20px; line-height:1.15; font-weight:900; }
+    .game-shell { position:relative; width:min(100%,420px); margin:auto; overflow:hidden; border:5px solid #fff; border-radius:25px; background:#c9f3ff; box-shadow:0 18px 48px #448bb933,0 3px 8px #3988aa1c; touch-action:none; }
+    canvas { display:block; width:100%; height:auto; aspect-ratio:420 / 680; }
+    .overlay { position:absolute; inset:0; display:grid; place-items:center; padding:25px; background:linear-gradient(#dff8ff55,#dff8ff88); backdrop-filter:blur(3px); transition:opacity .2s; }
+    .overlay.hidden { opacity:0; pointer-events:none; }
+    .card { width:min(100%,300px); padding:25px 22px 22px; border:2px solid #fff; border-radius:25px; background:#ffffffed; box-shadow:0 12px 35px #438db333; animation:pop .35s ease-out; }
+    @keyframes pop { from { transform:translateY(12px) scale(.96); opacity:.5; } to { transform:none; opacity:1; } }
+    .card-emoji { font-size:55px; line-height:1.2; }
+    .card h2 { margin:5px 0 7px; font-size:27px; letter-spacing:-.7px; }
+    .card p { margin:0 0 18px; color:var(--muted); font-size:14px; line-height:1.55; }
+    .primary { border:0; border-radius:15px; padding:12px 25px; color:white; background:linear-gradient(135deg,#55a8ff,#397fe8); box-shadow:0 5px 0 #2866c8,0 8px 17px #438be544; font:inherit; font-size:16px; font-weight:900; cursor:pointer; transition:transform .12s,filter .12s; }
+    .primary:hover { filter:brightness(1.06); transform:translateY(-1px); }
+    .primary:active { transform:translateY(3px); box-shadow:0 2px 0 #2866c8; }
+    .instructions { margin:13px auto 0; color:#53758b; font-size:13px; }
+    .instructions strong { color:#31566f; }
+    .mobile-controls { display:none; width:min(100%,420px); margin:13px auto 0; justify-content:space-between; gap:14px; }
+    .touch-btn { flex:1; height:56px; border:2px solid #ffffffd6; border-radius:18px; color:#397bb6; background:#ffffffa8; font-size:24px; font-weight:900; touch-action:none; user-select:none; -webkit-user-select:none; }
+    .touch-btn:active,.touch-btn.pressed { color:white; background:#579be8; }
+    @media (pointer:coarse) { .mobile-controls { display:flex; } }
+    @media (max-width:480px) { body { padding:12px 12px 18px; } header { margin-bottom:9px; } .game-shell { border-width:4px; border-radius:21px; } .stats { margin-bottom:9px; } .stat { padding:7px 13px; } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand"><div class="brand-icon" aria-hidden="true">☁️</div><div><h1>Cloud Hopper</h1><div class="tagline">One little jump. One giant sky.</div></div></div>
+      <button class="icon-button" id="soundButton" aria-label="Toggle sound" title="Toggle sound">🔊</button>
+    </header>
+    <section class="stats" aria-label="Game statistics">
+      <div class="stat"><div class="stat-label">Your height</div><div class="stat-value" id="score">0</div></div>
+      <div class="stat"><div class="stat-label">Personal best</div><div class="stat-value" id="best">0</div></div>
+    </section>
+    <section class="game-shell" aria-label="Cloud Hopper game">
+      <canvas id="game" width="420" height="680" aria-label="Jumping game. Use left and right arrow keys or A and D to move."></canvas>
+      <div class="overlay" id="overlay">
+        <div class="card"><div class="card-emoji" id="cardEmoji">🐸</div><h2 id="cardTitle">Ready to hop?</h2><p id="cardText">Bounce from cloud to cloud and see how high you can go!</p><button class="primary" id="startButton">Let's jump!</button></div>
+      </div>
+    </section>
+    <div class="mobile-controls" aria-label="Touch controls"><button class="touch-btn" id="leftButton" aria-label="Move left">←</button><button class="touch-btn" id="rightButton" aria-label="Move right">→</button></div>
+    <p class="instructions"><strong>← →</strong> or <strong>A / D</strong> to move <span aria-hidden="true">·</span> You can wrap around the sides!</p>
+  </main>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const scoreEl = document.getElementById('score'), bestEl = document.getElementById('best');
+  const overlay = document.getElementById('overlay');
+  const keys = { left:false, right:false };
+  let state = 'ready', score = 0, best = Number(localStorage.getItem('cloudHopperBest') || 0);
+  let player, platforms, particles = [], clouds = [], lastTime = 0, soundOn = true, audio;
+  bestEl.textContent = best;
+
+  function newGame() {
+    score = 0; particles = []; platforms = [];
+    player = { x:W/2-18, y:H-115, w:36, h:40, vx:0, vy:0, facing:1 };
+    platforms.push({ x:W/2-43, y:H-48, w:86, h:14, type:'normal' });
+    let y = H-132;
+    while (y > -100) { const w = 64 + Math.random()*18; platforms.push({ x:20+Math.random()*(W-w-40), y, w, h:13, type:'normal' }); y -= 66 + Math.random()*34; }
+    clouds = Array.from({length:9},(_,i)=>({x:(i*137+34)%W,y:(i*91+28)%H,s:.55+(i%3)*.17}));
+    state='playing'; overlay.classList.add('hidden'); updateScore();
+    player.vy=-570;
+  }
+  function updateScore() { scoreEl.textContent = score; }
+  function sound(freq=560) {
+    if (!soundOn) return;
+    try { audio ||= new (window.AudioContext||window.webkitAudioContext)(); const o=audio.createOscillator(), g=audio.createGain(); o.type='sine'; o.frequency.setValueAtTime(freq,audio.currentTime); o.frequency.exponentialRampToValueAtTime(freq*.65,audio.currentTime+.09); g.gain.setValueAtTime(.08,audio.currentTime); g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.1); o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime+.1); } catch (_) {}
+  }
+  function gameOver() {
+    state='over';
+    if (score > best) { best=score; localStorage.setItem('cloudHopperBest',best); bestEl.textContent=best; }
+    document.getElementById('cardEmoji').textContent='🌟';
+    document.getElementById('cardTitle').textContent='Great hopping!';
+    document.getElementById('cardText').innerHTML=`You reached <strong>${score}</strong> points. Ready for another go?`;
+    document.getElementById('startButton').textContent='Play again'; overlay.classList.remove('hidden');
+  }
+  function update(dt) {
+    if(state!=='playing') return;
+    const accel=1900, maxSpeed=330;
+    if(keys.left) { player.vx-=accel*dt; player.facing=-1; }
+    if(keys.right) { player.vx+=accel*dt; player.facing=1; }
+    if(!keys.left&&!keys.right) player.vx*=Math.pow(.001,dt);
+    player.vx=Math.max(-maxSpeed,Math.min(maxSpeed,player.vx));
+    const oldY=player.y;
+    player.x+=player.vx*dt;
+    if(player.x>W) player.x=-player.w; else if(player.x+player.w<0) player.x=W;
+    player.vy+=1450*dt; player.y+=player.vy*dt;
+    if(player.vy>0) for(const p of platforms) {
+      if(oldY+player.h<=p.y+4 && player.y+player.h>=p.y && player.x+player.w-5>p.x && player.x+5<p.x+p.w) {
+        player.y=p.y-player.h; player.vy=-650; sound(610); burst(player.x+player.w/2,p.y); if(p.type==='spring')player.vy=-920; break;
+      }
+    }
+    const target=H*.43;
+    if(player.y<target && player.vy<0) {
+      const shift=target-player.y; player.y=target;
+      for(const p of platforms) p.y+=shift;
+      for(const c of clouds)c.y+=shift*.32;
+      score=Math.max(score,Math.floor((H-115 - platforms[0].y)/10)); updateScore();
+    }
+    platforms=platforms.filter(p=>p.y<H+25);
+    while(platforms.length<10) {
+      const top=Math.min(...platforms.map(p=>p.y)); const w=60+Math.random()*22;
+      platforms.push({x:15+Math.random()*(W-w-30),y:top-(66+Math.random()*39),w,h:13,type:Math.random()<.08?'spring':'normal'});
+    }
+    for(const c of clouds){c.y+=10*dt;if(c.y>H+30){c.y=-35;c.x=Math.random()*W;}}
+    for(const part of particles){part.x+=part.vx*dt;part.y+=part.vy*dt;part.life-=dt;part.vy+=350*dt;}
+    particles=particles.filter(p=>p.life>0);
+    if(player.y>H+45) gameOver();
+  }
+  function burst(x,y) { for(let i=0;i<7;i++) particles.push({x,y,vx:(Math.random()-.5)*140,vy:-Math.random()*130,life:.45,color:['#fff','#ffcf69','#ff91b4'][i%3]}); }
+  function roundRect(x,y,w,h,r,fill) { ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill(); }
+  function drawBackground() {
+    const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#a8e8ff');g.addColorStop(.55,'#d7f6ff');g.addColorStop(1,'#f3fcff');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    clouds.forEach(c=>{ctx.globalAlpha=.35;const x=c.x,y=c.y,s=c.s;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x,y,30*s,10*s,0,0,Math.PI*2);ctx.ellipse(x-14*s,y+1*s,13*s,11*s,0,0,Math.PI*2);ctx.ellipse(x+8*s,y-5*s,17*s,15*s,0,0,Math.PI*2);ctx.ellipse(x+21*s,y+1*s,12*s,9*s,0,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;
+    ctx.fillStyle='#ffffff2b';for(let i=0;i<18;i++){const x=(i*97+22)%W,y=(i*151+42)%H;ctx.beginPath();ctx.arc(x,y,1.5+(i%3),0,Math.PI*2);ctx.fill();}
+  }
+  function drawPlatform(p) {
+    if(p.type==='spring') {
+      roundRect(p.x,p.y+5,p.w,p.h-3,7,'#75c96f');roundRect(p.x,p.y,p.w,8,6,'#a5e88a');
+      ctx.strokeStyle='#4eaa55';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x+p.w/2,p.y);ctx.lineTo(p.x+p.w/2,p.y-7);ctx.lineTo(p.x+p.w/2-6,p.y-12);ctx.lineTo(p.x+p.w/2+6,p.y-17);ctx.stroke();
+    } else { roundRect(p.x,p.y+5,p.w,p.h-3,7,'#58b974');roundRect(p.x,p.y,p.w,9,7,'#93e28b');roundRect(p.x+8,p.y+2,p.w*.35,3,2,'#c7f7a9'); }
+  }
+  function drawPlayer() {
+    const x=player.x,y=player.y;
+    // Little green hopper with a soft shadow, feet, cheeks and expressive eyes.
+    ctx.fillStyle='#28678a22';ctx.beginPath();ctx.ellipse(x+18,y+41,17,4,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#328a63';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x+10,y+32);ctx.lineTo(x+4,y+38);ctx.moveTo(x+27,y+32);ctx.lineTo(x+33,y+38);ctx.stroke();
+    roundRect(x+3,y+7,30,29,13,'#68cf88');
+    ctx.fillStyle='#4bbd78';ctx.beginPath();ctx.ellipse(x+10,y+8,7,9,0,0,Math.PI*2);ctx.ellipse(x+27,y+8,7,9,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x+12,y+17,5,7,0,0,Math.PI*2);ctx.ellipse(x+25,y+17,5,7,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#173c4b';ctx.beginPath();ctx.arc(x+13+(player.facing>0?1:-1),y+18,2.4,0,Math.PI*2);ctx.arc(x+24+(player.facing>0?1:-1),y+18,2.4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ff9fb2';ctx.beginPath();ctx.arc(x+7,y+25,3,0,Math.PI*2);ctx.arc(x+29,y+25,3,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#26785d';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x+18,y+23,4,.2,Math.PI-.2);ctx.stroke();
+  }
+  function draw() {
+    drawBackground(); platforms.forEach(drawPlatform);
+    particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;
+    if(player)drawPlayer();
+    if(state==='paused'){ctx.fillStyle='#17324d22';ctx.fillRect(0,0,W,H);ctx.fillStyle='#17324d';ctx.font='900 30px system-ui';ctx.textAlign='center';ctx.fillText('PAUSED',W/2,H/2);}
+  }
+  function frame(now) { const dt=Math.min((now-lastTime)/1000||0, .033);lastTime=now;update(dt);draw();requestAnimationFrame(frame); }
+  function setKey(key,down){if(key==='ArrowLeft'||key.toLowerCase()==='a')keys.left=down;if(key==='ArrowRight'||key.toLowerCase()==='d')keys.right=down;}
+  window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();setKey(e.key,true);if(e.key===' '&&state!=='playing')start();if(e.key==='Escape')togglePause();});
+  window.addEventListener('keyup',e=>setKey(e.key,false));
+  window.addEventListener('blur',()=>{keys.left=keys.right=false;if(state==='playing')togglePause();});
+  function bindTouch(id,dir){const b=document.getElementById(id);const down=e=>{e.preventDefault();keys[dir]=true;b.classList.add('pressed');b.setPointerCapture?.(e.pointerId);};const up=e=>{e.preventDefault();keys[dir]=false;b.classList.remove('pressed');};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);}
+  bindTouch('leftButton','left');bindTouch('rightButton','right');
+  function start(){if(state==='playing')return;document.getElementById('cardEmoji').textContent='🐸';document.getElementById('cardTitle').textContent='Ready to hop?';document.getElementById('cardText').textContent='Bounce from cloud to cloud and see how high you can go!';document.getElementById('startButton').textContent="Let's jump!";newGame();}
+  function togglePause(){if(state==='playing'){state='paused';document.getElementById('cardEmoji').textContent='⏸️';document.getElementById('cardTitle').textContent='Take a breather';document.getElementById('cardText').textContent='Your hop is paused. Ready when you are!';document.getElementById('startButton').textContent='Keep hopping';overlay.classList.remove('hidden');}else if(state==='paused'){state='playing';overlay.classList.add('hidden');}}
+  document.getElementById('startButton').addEventListener('click',()=>state==='paused'?togglePause():start());
+  document.getElementById('soundButton').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'🔊':'🔇';e.currentTarget.setAttribute('aria-label',soundOn?'Mute sound':'Enable sound');});
+  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&state==='playing'){const r=canvas.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W;keys.left=x<W/2;keys.right=x>=W/2;}});
+  canvas.addEventListener('pointerup',()=>{keys.left=keys.right=false;});canvas.addEventListener('pointercancel',()=>{keys.left=keys.right=false;});
+  // Draw a welcoming scene behind the start card.
+  player={x:W/2-18,y:H-115,w:36,h:40,vx:0,vy:0,facing:1};platforms=[{x:W/2-43,y:H-48,w:86,h:14,type:'normal'},{x:75,y:H-140,w:70,h:13,type:'normal'},{x:235,y:H-225,w:75,h:13,type:'spring'},{x:125,y:H-310,w:67,h:13,type:'normal'},{x:280,y:H-390,w:70,h:13,type:'normal'}];clouds=Array.from({length:9},(_,i)=>({x:(i*137+34)%W,y:(i*91+28)%H,s:.55+(i%3)*.17}));requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
