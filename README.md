@@ -1,13 +1,14 @@
-# Cloud Hopper
+# Orbit Hopper
 
-A cheerful, browser-based vertical jumping game inspired by classic one-button arcade platformers. No build tools, dependencies, or image assets required.
+A neon space-themed, browser-based vertical jumping game. No build tools, dependencies, or image assets required.
 
 ## Play
 
-Open `index.html` in any modern browser, or publish the repository with GitHub Pages.
+Open `index.html` in a modern browser, or publish it with GitHub Pages. Phone motion controls require a secure HTTPS page.
 
-- Move with **← / →** or **A / D**.
-- On touch screens, use the on-screen arrows (or tap either side of the game).
+- On iPhone, hold the phone steady and tap **Launch** to allow motion access and calibrate. Tilt left or right to steer.
+- If motion access is denied or unavailable, use the on-screen arrows.
+- On desktop, move with **← / →** or **A / D**.
 - Bounce automatically, land on springy platforms, and wrap around the sides.
 - Beat your personal best; it is saved in your browser.
 - Press **Esc** to pause. Toggle sound with the speaker button.
